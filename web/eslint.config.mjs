@@ -6,6 +6,26 @@ import prettier from "eslint-config-prettier/flat";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Object types as interface, not type
+      "@typescript-eslint/consistent-type-definitions": ["error", "interface"],
+      // Types must be declared before use (props interface above the component); helper functions may follow
+      "@typescript-eslint/no-use-before-define": [
+        "error",
+        { typedefs: true, ignoreTypeReferences: false, functions: false },
+      ],
+      // No inline object types in component parameters
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "FunctionDeclaration > ObjectPattern > TSTypeAnnotation > TSTypeLiteral",
+          message: "Declare props as an interface above the component.",
+        },
+      ],
+    },
+  },
   // Last, so it turns off any rule above that conflicts with Prettier
   prettier,
   // Override default ignores of eslint-config-next.
