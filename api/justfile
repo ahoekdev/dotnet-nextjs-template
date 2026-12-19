@@ -1,0 +1,23 @@
+# Run the API (default)
+run:
+    dotnet watch --project Api
+
+# Install dependencies
+install:
+    dotnet restore
+
+# Build
+build:
+    dotnet build
+
+# Run tests
+test:
+    dotnet test
+
+# Check lint and formatting
+lint:
+    dotnet format --verify-no-changes
+
+# Fix lint and formatting
+fix:
+    dotnet format
