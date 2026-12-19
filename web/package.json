@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint && stylelint \"**/*.css\" && prettier --check .",
-    "fix": "prettier --write . && eslint --fix && stylelint \"**/*.css\" --fix"
+    "fix": "prettier --write . && eslint --fix && stylelint \"**/*.css\" --fix",
+    "generate": "orval"
   },
   "dependencies": {
     "next": "16.5.3",
