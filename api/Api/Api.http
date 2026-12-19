@@ -4,3 +4,8 @@ GET {{Api_HostAddress}}/openapi/v1.json
 Accept: application/json
 
 ###
+
+GET {{Api_HostAddress}}/api/items/
+Accept: application/json
+
+###
