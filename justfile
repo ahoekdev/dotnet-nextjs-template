@@ -26,6 +26,11 @@ build:
     cd api && dotnet build
     cd web && npm run build
 
+# Format and auto-fix lint issues in web (prettier first, so it still runs if a linter finds unfixable errors)
+[working-directory: 'web']
+fix:
+    npm run fix
+
 # Run API tests
 [working-directory: 'api']
 test:
