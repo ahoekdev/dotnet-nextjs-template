@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/container/container";
 import { getApiItems } from "@/lib/api/__generated__/items/items";
 
-async function TodoList() {
+async function ItemList() {
   const response = await getApiItems();
 
   return (
@@ -15,13 +15,13 @@ async function TodoList() {
   );
 }
 
-export default function TodosPage() {
+export default function ItemsPage() {
   return (
     <main>
       <Container>
-        <h1>Todos</h1>
+        <h1>Items</h1>
         <Suspense fallback={<p>Loading…</p>}>
-          <TodoList />
+          <ItemList />
         </Suspense>
       </Container>
     </main>
