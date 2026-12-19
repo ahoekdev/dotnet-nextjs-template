@@ -29,8 +29,6 @@ if (app.Environment.IsDevelopment())
     _ = app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
-
 app.UseAuthorization();
 
 app.MapControllers();
