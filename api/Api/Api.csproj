@@ -4,9 +4,10 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <!-- Write the OpenAPI document to Api.json on every build; web/ generates its client from it with Orval -->
+    <!-- Write the OpenAPI document to web/api-docs.json on every build; web/ generates its client from it with Orval -->
     <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
-    <OpenApiDocumentsDirectory>.</OpenApiDocumentsDirectory>
+    <OpenApiDocumentsDirectory>../../web</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name api-docs</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
 
   <ItemGroup>

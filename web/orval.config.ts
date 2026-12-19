@@ -3,7 +3,7 @@ import { defineConfig } from "orval";
 export default defineConfig({
   api: {
     // Written by every `dotnet build` of the API
-    input: { target: "../api/Api/Api.json" },
+    input: { target: "./api-docs.json" },
     output: {
       // One folder per controller (OpenAPI tag)
       mode: "tags-split",

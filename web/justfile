@@ -22,6 +22,6 @@ lint:
 fix:
     npm run fix
 
-# Generate the API client and types from ../api/Api/Api.json (run `just api build` first)
+# Generate the API client and types from api-docs.json (run `just api build` first)
 generate:
     npm run generate
