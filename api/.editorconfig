@@ -393,3 +393,5 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 [*.cs]
 # Report every code-style (IDE) rule as a warning, so lint and build fail on it
 dotnet_analyzer_diagnostic.category-Style.severity = warning
+# Controllers must be public for ASP.NET Core to discover them
+dotnet_diagnostic.CA1515.severity = none
