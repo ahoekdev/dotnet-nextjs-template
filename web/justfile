@@ -10,7 +10,7 @@ install:
 build:
     npm run build
 
-# Check lint (eslint + stylelint)
+# Check lint and formatting (eslint + stylelint + prettier)
 lint:
     npm run lint
 

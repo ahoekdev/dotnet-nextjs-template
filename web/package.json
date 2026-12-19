@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint && stylelint \"**/*.css\"",
+    "lint": "eslint && stylelint \"**/*.css\" && prettier --check .",
     "fix": "prettier --write . && eslint --fix && stylelint \"**/*.css\" --fix"
   },
   "dependencies": {
