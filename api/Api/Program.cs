@@ -16,7 +16,8 @@ builder.Services.AddControllers().AddJsonOptions(static options =>
 });
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
-builder.Services.AddScoped<IItemService, ItemService>();
+// Singleton to keep in-memory items between requests; use AddScoped once there's a database.
+builder.Services.AddSingleton<IItemService, ItemService>();
 
 WebApplication app = builder.Build();
 
