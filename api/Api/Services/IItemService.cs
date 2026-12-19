@@ -20,7 +20,7 @@ public interface IItemService
     /// <param name="id">The item's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation when the request is aborted.</param>
     /// <returns>The item, or <see langword="null"/> if it does not exist.</returns>
-    Task<ItemResponse?> GetByIdAsync(int id, CancellationToken cancellationToken);
+    Task<ItemResponse?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
     /// <summary>
     /// Creates a new item.

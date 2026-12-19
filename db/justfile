@@ -1,0 +1,11 @@
+# Start Postgres and wait until it's ready (default)
+up:
+    docker compose -f ../compose.yaml up -d --wait
+
+# Stop Postgres and keep its data
+down:
+    docker compose -f ../compose.yaml down
+
+# Stop Postgres and delete its data
+reset:
+    docker compose -f ../compose.yaml down -v

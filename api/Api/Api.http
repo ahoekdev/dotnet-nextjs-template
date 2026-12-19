@@ -10,14 +10,14 @@ Accept: application/json
 
 ###
 
-# Get an item by id (200)
-GET {{Api_HostAddress}}/api/items/1
+# Get an item by id (200): replace the id with one from the list above
+GET {{Api_HostAddress}}/api/items/019b3a6e-0000-7000-8000-000000000000
 Accept: application/json
 
 ###
 
 # Get an item that does not exist (404)
-GET {{Api_HostAddress}}/api/items/9999
+GET {{Api_HostAddress}}/api/items/00000000-0000-0000-0000-000000000000
 Accept: application/json
 
 ###

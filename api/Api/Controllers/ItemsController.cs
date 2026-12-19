@@ -31,10 +31,10 @@ public sealed class ItemsController(IItemService itemService) : ControllerBase
     /// <param name="id">The item's identifier.</param>
     /// <param name="cancellationToken">Cancels the operation when the request is aborted.</param>
     /// <returns>The item.</returns>
-    [HttpGet("{id:int}")]
+    [HttpGet("{id:guid}")]
     [ProducesResponseType<ItemResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ItemResponse>> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ItemResponse>> GetById(Guid id, CancellationToken cancellationToken)
     {
         ItemResponse? item = await itemService.GetByIdAsync(id, cancellationToken).ConfigureAwait(false);
         return item is null ? (ActionResult<ItemResponse>)NotFound() : (ActionResult<ItemResponse>)item;

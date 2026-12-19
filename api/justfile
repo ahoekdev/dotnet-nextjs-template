@@ -2,9 +2,18 @@
 run:
     dotnet watch --project Api
 
-# Install dependencies
+# Install dependencies and local tools
 install:
     dotnet restore
+    dotnet tool restore
+
+# Apply migrations to the database
+migrate:
+    dotnet ef database update --project Api
+
+# Add a migration: just api migration NAME
+migration name:
+    dotnet ef migrations add {{name}} --project Api
 
 # Build
 build:

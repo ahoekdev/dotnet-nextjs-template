@@ -395,3 +395,7 @@ dotnet_naming_style.s_camelcase.capitalization = camel_case
 dotnet_analyzer_diagnostic.category-Style.severity = warning
 # Controllers must be public for ASP.NET Core to discover them
 dotnet_diagnostic.CA1515.severity = none
+
+# EF Core migrations are generated code: skip analyzers and formatting
+[Api/Migrations/**.cs]
+generated_code = true

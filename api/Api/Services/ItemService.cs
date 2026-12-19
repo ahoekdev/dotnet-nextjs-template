@@ -1,54 +1,44 @@
-using System.Collections.Concurrent;
-
+using Api.Data;
 using Api.Models;
+
+using Microsoft.EntityFrameworkCore;
 
 namespace Api.Services;
 
 /// <summary>
-/// Stores items in memory; they are lost when the API restarts.
+/// Stores items in the database.
 /// </summary>
-public sealed class ItemService : IItemService
+/// <param name="dbContext">The database the items are stored in.</param>
+public sealed class ItemService(AppDbContext dbContext) : IItemService
 {
-    private readonly ConcurrentDictionary<int, ItemResponse> _items = new();
-    private int _lastId;
-
-    /// <summary>
-    /// Creates the service with a few starting items.
-    /// </summary>
-    public ItemService()
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ItemResponse>> GetAllAsync(CancellationToken cancellationToken)
     {
-        _ = Add("Buy groceries");
-        _ = Add("Walk the dog");
-        _ = Add("Pay the electricity bill");
+        return await dbContext.Items
+            .OrderBy(static item => item.Id)
+            .Select(static item => new ItemResponse(item.Id, item.Name))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <inheritdoc />
-    public Task<IReadOnlyList<ItemResponse>> GetAllAsync(CancellationToken cancellationToken)
+    public Task<ItemResponse?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult<IReadOnlyList<ItemResponse>>([.. _items.Values.OrderBy(static item => item.Id)]);
+        return dbContext.Items
+            .Where(item => item.Id == id)
+            .Select(static item => new ItemResponse(item.Id, item.Name))
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<ItemResponse?> GetByIdAsync(int id, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(_items.GetValueOrDefault(id));
-    }
-
-    /// <inheritdoc />
-    public Task<ItemResponse> CreateAsync(CreateItemRequest request, CancellationToken cancellationToken)
+    public async Task<ItemResponse> CreateAsync(CreateItemRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(Add(request.Name));
-    }
 
-    private ItemResponse Add(string name)
-    {
-        int id = Interlocked.Increment(ref _lastId);
-        ItemResponse item = new(id, name);
-        _items[id] = item;
-        return item;
+        Item item = new() { Name = request.Name };
+        _ = dbContext.Items.Add(item);
+        _ = await dbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+
+        return new ItemResponse(item.Id, item.Name);
     }
 }

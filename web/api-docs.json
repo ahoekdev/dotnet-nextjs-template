@@ -126,9 +126,8 @@
             "description": "The item's identifier.",
             "required": true,
             "schema": {
-              "pattern": "^-?(?:0|[1-9]\\d*)$",
-              "type": "integer",
-              "format": "int32"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -201,13 +200,9 @@
         "type": "object",
         "properties": {
           "id": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
+            "type": "string",
             "description": "The item's identifier.",
-            "format": "int32"
+            "format": "uuid"
           },
           "name": {
             "type": "string",

@@ -1,6 +1,9 @@
 using System.Text.Json.Serialization;
 
+using Api.Data;
 using Api.Services;
+
+using Microsoft.EntityFrameworkCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -16,8 +19,11 @@ builder.Services.AddControllers().AddJsonOptions(static options =>
 });
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
-// Singleton to keep in-memory items between requests; use AddScoped once there's a database.
-builder.Services.AddSingleton<IItemService, ItemService>();
+string? connectionString = builder.Configuration.GetConnectionString("Default");
+builder.Services.AddDbContext<AppDbContext>(options => options
+    .UseNpgsql(connectionString)
+    .UseSnakeCaseNamingConvention());
+builder.Services.AddScoped<IItemService, ItemService>();
 
 WebApplication app = builder.Build();
 
