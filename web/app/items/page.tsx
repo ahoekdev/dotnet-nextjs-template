@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { Container } from "@/components/container/container";
@@ -20,6 +21,7 @@ export default function ItemsPage() {
     <main>
       <Container>
         <h1>Items</h1>
+        <Link href="/items/new">Add item</Link>
         <Suspense fallback={<p>Loading…</p>}>
           <ItemList />
         </Suspense>
