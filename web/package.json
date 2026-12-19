@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "orval",
     "dev": "next dev",
+    "prebuild": "orval",
     "build": "next build",
     "start": "next start",
     "lint": "eslint && stylelint \"**/*.css\" && prettier --check .",
