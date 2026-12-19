@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { Container } from "@/components/container/container";
 import { getApiItems } from "@/lib/api/__generated__/items/items";
 
 async function TodoList() {
@@ -17,10 +18,12 @@ async function TodoList() {
 export default function TodosPage() {
   return (
     <main>
-      <h1>Todos</h1>
-      <Suspense fallback={<p>Loading…</p>}>
-        <TodoList />
-      </Suspense>
+      <Container>
+        <h1>Todos</h1>
+        <Suspense fallback={<p>Loading…</p>}>
+          <TodoList />
+        </Suspense>
+      </Container>
     </main>
   );
 }

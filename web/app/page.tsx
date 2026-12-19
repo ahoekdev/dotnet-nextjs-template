@@ -1,7 +1,9 @@
+import { Container } from "@/components/container/container";
+
 export default function Home() {
   return (
-    <div>
-      <main>Main</main>
-    </div>
+    <main>
+      <Container>Main</Container>
+    </main>
   );
 }
