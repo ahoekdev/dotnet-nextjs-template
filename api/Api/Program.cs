@@ -5,6 +5,8 @@ using Api.Services;
 
 using Microsoft.EntityFrameworkCore;
 
+using Scalar.AspNetCore;
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers().AddJsonOptions(static options =>
@@ -33,6 +35,7 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     _ = app.MapOpenApi();
+    _ = app.MapScalarApiReference();
 }
 
 app.UseAuthorization();

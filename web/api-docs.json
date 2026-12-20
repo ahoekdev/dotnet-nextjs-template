@@ -5,7 +5,7 @@
     "version": "1.0.0"
   },
   "paths": {
-    "/api/Items": {
+    "/api/items": {
       "get": {
         "tags": [
           "Items"
@@ -151,7 +151,7 @@
         }
       }
     },
-    "/api/Items/{id}": {
+    "/api/items/{id}": {
       "get": {
         "tags": [
           "Items"

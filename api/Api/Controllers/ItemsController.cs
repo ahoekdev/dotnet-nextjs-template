@@ -12,7 +12,7 @@ namespace Api.Controllers;
 /// </summary>
 /// <param name="itemService">Provides the items.</param>
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/items")]
 public sealed class ItemsController(IItemService itemService) : ControllerBase
 {
     /// <summary>
