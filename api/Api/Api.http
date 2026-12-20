@@ -5,7 +5,20 @@ Accept: application/json
 
 ###
 
+# First page of items (default limit 50)
 GET {{Api_HostAddress}}/api/items/
+Accept: application/json
+
+###
+
+# Next page: replace the cursor with nextCursor from the previous response
+GET {{Api_HostAddress}}/api/items/?limit=2&after=019b3a6e-0000-7000-8000-000000000000
+Accept: application/json
+
+###
+
+# Limit out of range (400)
+GET {{Api_HostAddress}}/api/items/?limit=0
 Accept: application/json
 
 ###

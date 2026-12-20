@@ -10,33 +10,71 @@
         "tags": [
           "Items"
         ],
-        "summary": "Gets all items.",
+        "summary": "Gets a page of items, ordered by identifier.",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "description": "The previous page's `nextCursor`; omit for the first page.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "The most items to return, from 1 to 100.",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "All items.",
+            "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ItemResponse"
-                  }
+                  "$ref": "#/components/schemas/ItemPageResponse"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ItemResponse"
-                  }
+                  "$ref": "#/components/schemas/ItemPageResponse"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ItemResponse"
-                  }
+                  "$ref": "#/components/schemas/ItemPageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -191,6 +229,31 @@
           }
         },
         "description": "Payload for creating a new item."
+      },
+      "ItemPageResponse": {
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemResponse"
+            },
+            "description": "The items on this page, ordered by identifier."
+          },
+          "nextCursor": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Pass as `after` to get the next page, or `null` if this is the last page.",
+            "format": "uuid"
+          }
+        },
+        "description": "A page of items returned by the API."
       },
       "ItemResponse": {
         "required": [

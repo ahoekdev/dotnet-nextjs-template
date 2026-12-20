@@ -12,13 +12,31 @@ namespace Api.Services;
 public sealed class ItemService(AppDbContext dbContext) : IItemService
 {
     /// <inheritdoc />
-    public async Task<IReadOnlyList<ItemResponse>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<ItemPageResponse> GetPageAsync(Guid? after, int limit, CancellationToken cancellationToken)
     {
-        return await dbContext.Items
+        IQueryable<Item> query = dbContext.Items;
+
+        if (after is Guid cursor)
+        {
+            query = query.Where(item => item.Id.CompareTo(cursor) > 0);
+        }
+
+        // One extra row tells whether there is a next page
+        List<ItemResponse> items = await query
             .OrderBy(static item => item.Id)
+            .Take(limit + 1)
             .Select(static item => new ItemResponse(item.Id, item.Name))
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        bool hasMore = items.Count > limit;
+
+        if (hasMore)
+        {
+            items.RemoveAt(limit);
+        }
+
+        return new ItemPageResponse(items, hasMore ? items[^1].Id : null);
     }
 
     /// <inheritdoc />

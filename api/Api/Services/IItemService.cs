@@ -8,11 +8,13 @@ namespace Api.Services;
 public interface IItemService
 {
     /// <summary>
-    /// Gets all items.
+    /// Gets a page of items, ordered by identifier.
     /// </summary>
+    /// <param name="after">The identifier of the last item on the previous page, or <see langword="null"/> for the first page.</param>
+    /// <param name="limit">The most items to return.</param>
     /// <param name="cancellationToken">Cancels the operation when the request is aborted.</param>
-    /// <returns>All items.</returns>
-    Task<IReadOnlyList<ItemResponse>> GetAllAsync(CancellationToken cancellationToken);
+    /// <returns>The page of items.</returns>
+    Task<ItemPageResponse> GetPageAsync(Guid? after, int limit, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gets an item by its identifier.

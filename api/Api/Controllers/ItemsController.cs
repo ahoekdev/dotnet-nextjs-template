@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 using Api.Models;
 using Api.Services;
 
@@ -14,15 +16,21 @@ namespace Api.Controllers;
 public sealed class ItemsController(IItemService itemService) : ControllerBase
 {
     /// <summary>
-    /// Gets all items.
+    /// Gets a page of items, ordered by identifier.
     /// </summary>
+    /// <param name="after">The previous page's <c>nextCursor</c>; omit for the first page.</param>
+    /// <param name="limit">The most items to return, from 1 to 100.</param>
     /// <param name="cancellationToken">Cancels the operation when the request is aborted.</param>
-    /// <returns>All items.</returns>
+    /// <returns>The page of items.</returns>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<ItemResponse>>(StatusCodes.Status200OK)]
-    public Task<IReadOnlyList<ItemResponse>> Get(CancellationToken cancellationToken)
+    [ProducesResponseType<ItemPageResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public Task<ItemPageResponse> Get(
+        [FromQuery] Guid? after,
+        [FromQuery, Range(1, 100)] int limit = 50,
+        CancellationToken cancellationToken = default)
     {
-        return itemService.GetAllAsync(cancellationToken);
+        return itemService.GetPageAsync(after, limit, cancellationToken);
     }
 
     /// <summary>
