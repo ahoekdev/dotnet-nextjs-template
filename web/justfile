@@ -1,27 +1,17 @@
-# Run the Next.js dev server (default)
 run:
     npm run dev
 
-# Create .env.local from .env.example (an existing .env.local is left unchanged)
 env:
     @if [ -f .env.local ]; then echo ".env.local already exists, left unchanged"; else cp .env.example .env.local && echo "Created .env.local"; fi
 
-# Install dependencies
 install:
     npm install
 
-# Build
 build:
     npm run build
 
-# Check lint and formatting (eslint + stylelint + prettier)
 lint:
     npm run lint
 
-# Format and fix lint (prettier + eslint + stylelint)
 fix:
     npm run fix
-
-# Generate the API client and types from api-docs.json (run `just api build` first)
-generate:
-    npm run generate
