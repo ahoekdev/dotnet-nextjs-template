@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Api.Auth;
@@ -12,16 +13,9 @@ using Scalar.AspNetCore;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers().AddJsonOptions(static options =>
-{
-    // Strict JSON: reject loosely formatted or ambiguous request bodies
-    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
-    options.JsonSerializerOptions.PropertyNameCaseInsensitive = false;
-    options.JsonSerializerOptions.AllowDuplicateProperties = false;
-    options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
-    // Enums as strings instead of numbers
-    options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-});
+// Controllers and minimal APIs (such as /api/auth) each have their own JSON options
+builder.Services.AddControllers().AddJsonOptions(static options => ConfigureJson(options.JsonSerializerOptions));
+builder.Services.ConfigureHttpJsonOptions(static options => ConfigureJson(options.SerializerOptions));
 builder.Services.AddOpenApi(static options => options.AddDocumentTransformer<BearerSecuritySchemeTransformer>());
 builder.Services.AddProblemDetails();
 string? connectionString = builder.Configuration.GetConnectionString("Default");
@@ -52,3 +46,14 @@ app.MapGroup("/api/auth").WithTags("Auth").MapIdentityApi<User>();
 app.MapControllers();
 
 app.Run();
+
+static void ConfigureJson(JsonSerializerOptions options)
+{
+    // Strict JSON: reject loosely formatted or ambiguous request bodies
+    options.NumberHandling = JsonNumberHandling.Strict;
+    options.PropertyNameCaseInsensitive = false;
+    options.AllowDuplicateProperties = false;
+    options.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
+    // Enums as strings instead of numbers
+    options.Converters.Add(new JsonStringEnumConverter());
+}

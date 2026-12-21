@@ -56,3 +56,76 @@ Accept: application/json
 }
 
 ###
+
+# Register (200): the confirmation email shows up in Mailpit at http://localhost:8025
+POST {{Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "correct horse battery"
+}
+
+###
+
+# Register with a password shorter than 12 characters (400)
+POST {{Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "short@example.com",
+  "password": "too short"
+}
+
+###
+
+# Confirm the email (200): replace userId and code with the ones from the link in Mailpit
+GET {{Api_HostAddress}}/api/auth/confirmEmail?userId=00000000-0000-0000-0000-000000000000&code=REPLACE_ME
+
+###
+
+# Sign in (200 with accessToken and refreshToken; 401 until the email is confirmed)
+# @name login
+POST {{Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "correct horse battery"
+}
+
+###
+
+# Sign in with a wrong password (401)
+POST {{Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "user@example.com",
+  "password": "wrong password here"
+}
+
+###
+
+# Current user (200): uses the accessToken from the sign-in above
+GET {{Api_HostAddress}}/api/auth/manage/info
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+
+###
+
+# Current user without a token (401)
+GET {{Api_HostAddress}}/api/auth/manage/info
+Accept: application/json
+
+###
+
+# New tokens from the refreshToken of the sign-in above (200)
+POST {{Api_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+###
