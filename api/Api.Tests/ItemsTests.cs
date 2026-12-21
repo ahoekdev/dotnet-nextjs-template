@@ -12,26 +12,8 @@ namespace Api.Tests;
 /// Tests the items endpoints against a real database.
 /// </summary>
 /// <param name="factory">Runs the API and its database.</param>
-public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLifetime
+public sealed class ItemsTests(ApiFactory factory) : ApiTest(factory)
 {
-    private readonly HttpClient _client = factory.CreateClient();
-
-    // Cancelled when the test run is aborted or a test times out
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
-
-    /// <inheritdoc />
-    public ValueTask InitializeAsync()
-    {
-        return new ValueTask(factory.ResetDatabaseAsync());
-    }
-
-    /// <inheritdoc />
-    public ValueTask DisposeAsync()
-    {
-        _client.Dispose();
-        return ValueTask.CompletedTask;
-    }
-
     /// <summary>
     /// A created item is returned with its location, and can be fetched from there.
     /// </summary>
@@ -39,7 +21,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [Fact]
     public async Task CreateReturnsItemThatCanBeFetched()
     {
-        using HttpResponseMessage response = await _client.PostAsJsonAsync(
+        using HttpResponseMessage response = await Client.PostAsJsonAsync(
             new Uri("/api/items", UriKind.Relative),
             new CreateItemRequest { Name = "Apple" },
             Cancellation);
@@ -51,7 +33,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
         Assert.NotNull(response.Headers.Location);
         Assert.Equal($"/api/items/{created.Id}", response.Headers.Location.AbsolutePath);
 
-        ItemResponse? fetched = await _client.GetFromJsonAsync<ItemResponse>(response.Headers.Location, Cancellation);
+        ItemResponse? fetched = await Client.GetFromJsonAsync<ItemResponse>(response.Headers.Location, Cancellation);
         Assert.Equal(created, fetched);
     }
 
@@ -62,7 +44,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [Fact]
     public async Task CreateRejectsEmptyName()
     {
-        using HttpResponseMessage response = await _client.PostAsJsonAsync(
+        using HttpResponseMessage response = await Client.PostAsJsonAsync(
             new Uri("/api/items", UriKind.Relative),
             new CreateItemRequest { Name = "" },
             Cancellation);
@@ -77,7 +59,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [Fact]
     public async Task GetByIdReturnsNotFoundForUnknownId()
     {
-        using HttpResponseMessage response = await _client.GetAsync(
+        using HttpResponseMessage response = await Client.GetAsync(
             new Uri($"/api/items/{Guid.CreateVersion7()}", UriKind.Relative),
             Cancellation);
 
@@ -93,21 +75,21 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     {
         foreach (string name in new[] { "Apple", "Banana", "Cherry" })
         {
-            using HttpResponseMessage created = await _client.PostAsJsonAsync(
+            using HttpResponseMessage created = await Client.PostAsJsonAsync(
                 new Uri("/api/items", UriKind.Relative),
                 new CreateItemRequest { Name = name },
                 Cancellation);
             _ = created.EnsureSuccessStatusCode();
         }
 
-        ItemPageResponse? first = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? first = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri("/api/items?limit=2", UriKind.Relative),
             Cancellation);
         Assert.NotNull(first);
         Assert.Equal(2, first.Items.Count);
         Guid cursor = Assert.NotNull(first.NextCursor);
 
-        ItemPageResponse? second = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? second = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri($"/api/items?limit=2&after={cursor}", UriKind.Relative),
             Cancellation);
         Assert.NotNull(second);
@@ -129,7 +111,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [InlineData(101)]
     public async Task GetRejectsLimitOutOfRange(int limit)
     {
-        using HttpResponseMessage response = await _client.GetAsync(
+        using HttpResponseMessage response = await Client.GetAsync(
             new Uri($"/api/items?limit={limit}", UriKind.Relative),
             Cancellation);
 
@@ -145,7 +127,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     {
         string name = new('a', Item.NameMaxLength);
 
-        using HttpResponseMessage response = await _client.PostAsJsonAsync(
+        using HttpResponseMessage response = await Client.PostAsJsonAsync(
             new Uri("/api/items", UriKind.Relative),
             new CreateItemRequest { Name = name },
             Cancellation);
@@ -162,7 +144,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [Fact]
     public async Task CreateRejectsNameOverMaxLength()
     {
-        using HttpResponseMessage response = await _client.PostAsJsonAsync(
+        using HttpResponseMessage response = await Client.PostAsJsonAsync(
             new Uri("/api/items", UriKind.Relative),
             new CreateItemRequest { Name = new string('a', Item.NameMaxLength + 1) },
             Cancellation);
@@ -182,7 +164,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     public async Task CreateRejectsInvalidJson(string json)
     {
         using StringContent content = new(json, Encoding.UTF8, "application/json");
-        using HttpResponseMessage response = await _client.PostAsync(
+        using HttpResponseMessage response = await Client.PostAsync(
             new Uri("/api/items", UriKind.Relative),
             content,
             Cancellation);
@@ -197,7 +179,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [Fact]
     public async Task GetByIdReturnsNotFoundForNonGuidId()
     {
-        using HttpResponseMessage response = await _client.GetAsync(
+        using HttpResponseMessage response = await Client.GetAsync(
             new Uri("/api/items/abc", UriKind.Relative),
             Cancellation);
 
@@ -211,7 +193,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [Fact]
     public async Task GetReturnsEmptyPageWithoutCursorWhenThereAreNoItems()
     {
-        ItemPageResponse? page = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? page = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri("/api/items", UriKind.Relative),
             Cancellation);
 
@@ -229,7 +211,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     {
         await SeedItemsAsync(2);
 
-        ItemPageResponse? page = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? page = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri("/api/items?limit=2", UriKind.Relative),
             Cancellation);
 
@@ -247,7 +229,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     {
         await SeedItemsAsync(51);
 
-        ItemPageResponse? page = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? page = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri("/api/items", UriKind.Relative),
             Cancellation);
 
@@ -268,7 +250,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     {
         await SeedItemsAsync(limit + 1);
 
-        ItemPageResponse? page = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? page = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri($"/api/items?limit={limit}", UriKind.Relative),
             Cancellation);
 
@@ -284,7 +266,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     [Fact]
     public async Task GetRejectsNonGuidCursor()
     {
-        using HttpResponseMessage response = await _client.GetAsync(
+        using HttpResponseMessage response = await Client.GetAsync(
             new Uri("/api/items?after=abc", UriKind.Relative),
             Cancellation);
 
@@ -304,14 +286,14 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
     {
         await SeedItemsAsync(6);
 
-        ItemPageResponse? first = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? first = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri("/api/items?limit=3", UriKind.Relative),
             Cancellation);
         Assert.NotNull(first);
         string cursor = Assert.NotNull(first.NextCursor).ToString();
         Assert.Equal(first.Items[^1].Id.ToString(), cursor);
 
-        ItemPageResponse? second = await _client.GetFromJsonAsync<ItemPageResponse>(
+        ItemPageResponse? second = await Client.GetFromJsonAsync<ItemPageResponse>(
             new Uri($"/api/items?limit=3&after={cursor}", UriKind.Relative),
             Cancellation);
         Assert.NotNull(second);
@@ -326,7 +308,7 @@ public sealed class ItemsTests(ApiFactory factory) : IClassFixture<ApiFactory>, 
 
     private async Task SeedItemsAsync(int count)
     {
-        using IServiceScope scope = factory.Services.CreateScope();
+        using IServiceScope scope = Factory.Services.CreateScope();
         AppDbContext dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         dbContext.Items.AddRange(Enumerable.Range(1, count).Select(static number => new Item { Name = $"Item {number}" }));
         _ = await dbContext.SaveChangesAsync(Cancellation).ConfigureAwait(false);
