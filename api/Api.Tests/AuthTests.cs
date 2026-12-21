@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Headers;
+using System.Text;
 
 using Api.Data;
 using Api.Email;
@@ -124,6 +125,8 @@ public sealed class AuthTests(ApiFactory factory) : ApiTest(factory)
         await RegisterAsync(Email, Password);
         await ConfirmAsync(Email);
         AccessTokenResponse tokens = await LoginAsync(Email, Password);
+        using HttpResponseMessage refreshBeforeReset = await PostRefreshAsync(tokens.RefreshToken);
+        Assert.Equal(HttpStatusCode.OK, refreshBeforeReset.StatusCode);
 
         using HttpResponseMessage forgot = await Client.PostAsJsonAsync(
             new Uri("/api/auth/forgotPassword", UriKind.Relative),
@@ -141,11 +144,115 @@ public sealed class AuthTests(ApiFactory factory) : ApiTest(factory)
             Cancellation);
         Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
 
-        using HttpResponseMessage refresh = await Client.PostAsJsonAsync(
-            new Uri("/api/auth/refresh", UriKind.Relative),
-            new { refreshToken = tokens.RefreshToken },
+        using HttpResponseMessage refreshAfterReset = await PostRefreshAsync(tokens.RefreshToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, refreshAfterReset.StatusCode);
+    }
+
+    /// <summary>
+    /// An email address can only be registered once; the second attempt sends no email.
+    /// </summary>
+    /// <returns>A task that completes when the test is done.</returns>
+    [Fact]
+    public async Task RegisterRejectsEmailThatIsAlreadyTaken()
+    {
+        await RegisterAsync(Email, Password);
+
+        using HttpResponseMessage response = await PostRegisterAsync(Email, "another passphrase");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        _ = Assert.Single(Factory.Emails.Sent);
+    }
+
+    /// <summary>
+    /// Signing in with the wrong password returns 401, even for a confirmed account.
+    /// </summary>
+    /// <returns>A task that completes when the test is done.</returns>
+    [Fact]
+    public async Task SignInRejectsWrongPassword()
+    {
+        await RegisterAsync(Email, Password);
+        await ConfirmAsync(Email);
+
+        using HttpResponseMessage response = await PostLoginAsync(Email, "wrong password here");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    /// <summary>
+    /// A confirmation with the wrong code is refused and leaves the address unconfirmed.
+    /// </summary>
+    /// <returns>A task that completes when the test is done.</returns>
+    [Fact]
+    public async Task ConfirmEmailRejectsWrongCode()
+    {
+        await RegisterAsync(Email, Password);
+        Uri link = FindLink(Assert.Single(Factory.Emails.Sent));
+        string userId = QueryHelpers.ParseQuery(link.Query)["userId"].ToString();
+        string wrongCode = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes("not the real code"));
+
+        using HttpResponseMessage confirm = await Client.GetAsync(
+            new Uri(QueryHelpers.AddQueryString(
+                "/api/auth/confirmEmail",
+                new Dictionary<string, string?> { ["userId"] = userId, ["code"] = wrongCode }), UriKind.Relative),
             Cancellation);
-        Assert.Equal(HttpStatusCode.Unauthorized, refresh.StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, confirm.StatusCode);
+        using HttpResponseMessage login = await PostLoginAsync(Email, Password);
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    /// <summary>
+    /// Asking to reset the password of an unknown address succeeds without sending anything, so the endpoint
+    /// doesn't reveal which addresses have an account.
+    /// </summary>
+    /// <returns>A task that completes when the test is done.</returns>
+    [Fact]
+    public async Task ForgotPasswordForUnknownEmailSendsNothing()
+    {
+        using HttpResponseMessage response = await Client.PostAsJsonAsync(
+            new Uri("/api/auth/forgotPassword", UriKind.Relative),
+            new { email = "nobody@example.com" },
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(Factory.Emails.Sent);
+    }
+
+    /// <summary>
+    /// The HTML body links to the same address as the text body: encoded once for HTML, never twice.
+    /// </summary>
+    /// <returns>A task that completes when the test is done.</returns>
+    [Fact]
+    public async Task ConfirmationEmailHtmlLinkMatchesTextLink()
+    {
+        await RegisterAsync(Email, Password);
+
+        OutgoingEmail email = Assert.Single(Factory.Emails.Sent);
+        string textLink = FindLink(email).OriginalString;
+        Assert.Contains('&', textLink);
+        Assert.DoesNotContain("&amp;", textLink, StringComparison.Ordinal);
+        Assert.Equal(textLink, WebUtility.HtmlDecode(FindHref(email.HtmlBody)));
+    }
+
+    /// <summary>
+    /// Strict JSON applies to the auth endpoints too: property names in the wrong case aren't accepted.
+    /// </summary>
+    /// <returns>A task that completes when the test is done.</returns>
+    [Fact]
+    public async Task RegisterRejectsPropertyNamesInWrongCase()
+    {
+        using StringContent body = new(
+            /*lang=json*/ $$"""{"Email":"{{Email}}","Password":"{{Password}}"}""",
+            Encoding.UTF8,
+            "application/json");
+
+        using HttpResponseMessage response = await Client.PostAsync(
+            new Uri("/api/auth/register", UriKind.Relative),
+            body,
+            Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(Factory.Emails.Sent);
     }
 
     /// <summary>
@@ -183,6 +290,22 @@ public sealed class AuthTests(ApiFactory factory) : ApiTest(factory)
     {
         string line = email.TextBody.Split('\n').Single(static line => line.StartsWith("http", StringComparison.Ordinal));
         return new Uri(line);
+    }
+
+    private static string FindHref(string html)
+    {
+        const string attribute = "href=\"";
+        int start = html.IndexOf(attribute, StringComparison.Ordinal) + attribute.Length;
+        int end = html.IndexOf('"', start, StringComparison.Ordinal);
+        return html[start..end];
+    }
+
+    private Task<HttpResponseMessage> PostRefreshAsync(string refreshToken)
+    {
+        return Client.PostAsJsonAsync(
+            new Uri("/api/auth/refresh", UriKind.Relative),
+            new { refreshToken },
+            Cancellation);
     }
 
     private Task<HttpResponseMessage> PostRegisterAsync(string email, string password)
