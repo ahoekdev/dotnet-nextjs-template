@@ -1,0 +1,12 @@
+<EmailLayout Footer="If you didn't create an account, you can ignore this email.">
+    <p>Confirm your email address by opening this link:</p>
+    <p><a href="@Link">Confirm your email address</a></p>
+</EmailLayout>
+
+@code {
+    /// <summary>
+    /// The web app's confirm-email page, with the user id and code.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Link { get; set; } = "";
+}

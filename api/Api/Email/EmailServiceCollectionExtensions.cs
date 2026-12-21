@@ -28,6 +28,7 @@ public static class EmailServiceCollectionExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
         _ = services.AddTransient<IEmailSender<User>, IdentityEmailSender>();
+        _ = services.AddTransient<EmailRenderer>();
 
         OptionsBuilder<EmailOptions> email = services.AddOptions<EmailOptions>()
             .BindConfiguration(EmailOptions.SectionName)

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+</head>
+<body>
+    @ChildContent
+    <p>@Footer</p>
+</body>
+</html>
+
+@code {
+    /// <summary>
+    /// The email's own content.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// The closing line, such as what to do if the email was unexpected.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Footer { get; set; } = "";
+}

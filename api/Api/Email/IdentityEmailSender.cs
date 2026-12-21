@@ -1,8 +1,9 @@
 using System.Net;
-using System.Text.Encodings.Web;
 
 using Api.Data;
+using Api.Email.Templates;
 
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -13,8 +14,10 @@ namespace Api.Email;
 /// Writes the emails Identity sends, with links that point at the web app instead of the API.
 /// </summary>
 /// <param name="transport">Delivers the written emails.</param>
+/// <param name="renderer">Renders the HTML bodies from the templates in <c>Email/Templates</c>.</param>
 /// <param name="webOptions">Where the web app runs.</param>
-public sealed class IdentityEmailSender(IEmailTransport transport, IOptions<WebOptions> webOptions) : IEmailSender<User>
+public sealed class IdentityEmailSender(IEmailTransport transport, EmailRenderer renderer, IOptions<WebOptions> webOptions)
+    : IEmailSender<User>
 {
     /// <summary>
     /// Sends the link that confirms an email address.
@@ -31,13 +34,12 @@ public sealed class IdentityEmailSender(IEmailTransport transport, IOptions<WebO
         Uri apiLink = new(WebUtility.HtmlDecode(confirmationLink));
         string link = WebUrl("confirm-email") + apiLink.Query;
 
-        return SendAsync(
+        return SendAsync<ConfirmEmail>(
             email,
             "Confirm your email address",
-            "Confirm your email address by opening this link:",
-            "Confirm your email address",
             link,
-            "If you didn't create an account, you can ignore this email.");
+            $"Confirm your email address by opening this link:\n\n{link}\n\n" +
+            "If you didn't create an account, you can ignore this email.\n");
     }
 
     /// <summary>
@@ -55,31 +57,27 @@ public sealed class IdentityEmailSender(IEmailTransport transport, IOptions<WebO
             ["code"] = WebUtility.HtmlDecode(resetCode),
         });
 
-        return SendAsync(
+        return SendAsync<ResetPassword>(
             email,
             "Reset your password",
-            "Choose a new password by opening this link:",
-            "Choose a new password",
             link,
-            "If you didn't ask to reset your password, you can ignore this email.");
+            $"Choose a new password by opening this link:\n\n{link}\n\n" +
+            "If you didn't ask to reset your password, you can ignore this email.\n");
     }
 
     /// <summary>
-    /// Sends a ready-made reset link. Identity's API endpoints send a code instead, so this isn't used by them.
+    /// Not supported: only Identity's Razor Pages UI sends reset links, and its pages don't exist in this app.
+    /// The API endpoints send a code instead, through <see cref="SendPasswordResetCodeAsync"/>.
     /// </summary>
     /// <param name="user">The user who forgot their password.</param>
     /// <param name="email">The user's address.</param>
-    /// <param name="resetLink">The HTML-encoded reset link.</param>
-    /// <returns>A task that completes when the email is sent.</returns>
+    /// <param name="resetLink">A link to Identity's reset page.</param>
+    /// <returns>Never returns.</returns>
+    /// <exception cref="NotSupportedException">Always.</exception>
     public Task SendPasswordResetLinkAsync(User user, string email, string resetLink)
     {
-        return SendAsync(
-            email,
-            "Reset your password",
-            "Choose a new password by opening this link:",
-            "Choose a new password",
-            WebUtility.HtmlDecode(resetLink),
-            "If you didn't ask to reset your password, you can ignore this email.");
+        throw new NotSupportedException(
+            "This app sends password reset codes to the web app, not links to Identity's Razor Pages UI.");
     }
 
     private string WebUrl(string path)
@@ -89,15 +87,16 @@ public sealed class IdentityEmailSender(IEmailTransport transport, IOptions<WebO
         return new Uri(baseUrl, path).ToString();
     }
 
-    private Task SendAsync(string to, string subject, string intro, string linkText, string link, string footer)
+    // The HTML body comes from the Razor template; the plain-text body is written here, since Razor encodes for HTML
+    private async Task SendAsync<TTemplate>(string to, string subject, string link, string textBody)
+        where TTemplate : IComponent
     {
-        HtmlEncoder html = HtmlEncoder.Default;
-        string textBody = $"{intro}\n\n{link}\n\n{footer}\n";
-        string htmlBody =
-            $"<p>{html.Encode(intro)}</p>" +
-            $"<p><a href=\"{html.Encode(link)}\">{html.Encode(linkText)}</a></p>" +
-            $"<p>{html.Encode(footer)}</p>";
+        string htmlBody = await renderer
+            .RenderAsync<TTemplate>(new() { ["Link"] = link })
+            .ConfigureAwait(false);
 
-        return transport.SendAsync(new OutgoingEmail(to, subject, textBody, htmlBody), CancellationToken.None);
+        await transport
+            .SendAsync(new OutgoingEmail(to, subject, textBody, htmlBody), CancellationToken.None)
+            .ConfigureAwait(false);
     }
 }
