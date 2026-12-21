@@ -25,14 +25,14 @@ Items are stored in Postgres, which runs locally in Docker (`compose.yaml`).
 
 First run:
 
-1. `just db up`: start Postgres and wait until it's ready
+1. `just services up`: start Postgres and Mailpit, and wait until they're ready
 2. `just api install`: restore packages and the `dotnet-ef` tool
 3. `just api migrate`: apply migrations
 4. `just api run`
 
 After changing the model, add a migration with `just api migration NAME`, then apply it with `just api migrate`.
 
-`just db down` stops Postgres and keeps the data. `just db reset` deletes the data; run `just db up` and `just api migrate` afterwards to start fresh.
+`just services down` stops Postgres and Mailpit and keeps the data. `just services reset` deletes the data; run `just services up` and `just api migrate` afterwards to start fresh.
 
 ## Production
 

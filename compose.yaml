@@ -1,4 +1,4 @@
-# Local development database. Credentials are dev-only defaults.
+# Local development services. Credentials are dev-only defaults.
 services:
   db:
     image: postgres:18
@@ -15,6 +15,13 @@ services:
       interval: 2s
       timeout: 5s
       retries: 15
+
+  # Catches the API's emails: SMTP on 1025, inbox at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
 
 volumes:
   db-data:

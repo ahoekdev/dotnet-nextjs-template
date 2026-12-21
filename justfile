@@ -1,6 +1,6 @@
 mod api
 mod web
-mod db
+mod services
 
 default:
     @just --list --list-submodules
