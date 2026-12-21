@@ -8,6 +8,8 @@
     <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
     <OpenApiDocumentsDirectory>../../web</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name api-docs</OpenApiGenerateDocumentsOptions>
+    <!-- Generate with development settings, so production-only requirements (certificate, web URL) don't apply -->
+    <OpenApiGenerationEnvironment>Development</OpenApiGenerationEnvironment>
   </PropertyGroup>
 
   <ItemGroup>

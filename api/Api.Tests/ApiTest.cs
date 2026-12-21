@@ -1,7 +1,7 @@
 namespace Api.Tests;
 
 /// <summary>
-/// Base class for tests against the running API. Each test starts with an empty database.
+/// Base class for tests against the running API. Each test starts with an empty database and no sent emails.
 /// </summary>
 /// <param name="factory">Runs the API and its database.</param>
 public abstract class ApiTest(ApiFactory factory) : IClassFixture<ApiFactory>, IAsyncLifetime
@@ -24,7 +24,7 @@ public abstract class ApiTest(ApiFactory factory) : IClassFixture<ApiFactory>, I
     /// <inheritdoc />
     public ValueTask InitializeAsync()
     {
-        return new ValueTask(Factory.ResetDatabaseAsync());
+        return new ValueTask(Factory.ResetAsync());
     }
 
     /// <inheritdoc />

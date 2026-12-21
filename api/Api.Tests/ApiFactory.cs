@@ -1,9 +1,12 @@
 using Api.Data;
+using Api.Email;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Npgsql;
 
@@ -22,6 +25,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly PostgreSqlContainer _database = new PostgreSqlBuilder("postgres:18").Build();
 
     private Respawner? _respawner;
+
+    /// <summary>
+    /// The emails the API sent, instead of delivering them.
+    /// </summary>
+    public RecordingEmailTransport Emails { get; } = new();
 
     /// <summary>
     /// Starts the database and applies the migrations.
@@ -46,15 +54,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     /// <summary>
-    /// Deletes the data in every table, so each test starts from an empty database.
+    /// Deletes the data in every table and forgets sent emails, so each test starts from scratch.
     /// </summary>
     /// <returns>A task that completes when the data is deleted.</returns>
-    public async Task ResetDatabaseAsync()
+    public async Task ResetAsync()
     {
         if (_respawner is null)
         {
             throw new InvalidOperationException("The database isn't started yet.");
         }
+
+        Emails.Clear();
 
         using NpgsqlConnection connection = await OpenConnectionAsync().ConfigureAwait(false);
         await _respawner.ResetAsync(connection).ConfigureAwait(false);
@@ -80,5 +90,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ArgumentNullException.ThrowIfNull(builder);
 
         _ = builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
+        _ = builder.ConfigureTestServices(services =>
+        {
+            _ = services.RemoveAll<IEmailTransport>();
+            _ = services.AddSingleton<IEmailTransport>(Emails);
+        });
     }
 }
