@@ -40,7 +40,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
         {
             DbAdapter = DbAdapter.Postgres,
-            TablesToIgnore = ["__EFMigrationsHistory"],
+            // The API keeps its Data Protection keys in memory; deleting them under it breaks tokens
+            TablesToIgnore = ["__EFMigrationsHistory", "data_protection_keys"],
         }).ConfigureAwait(false);
     }
 
