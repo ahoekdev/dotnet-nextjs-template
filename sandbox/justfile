@@ -1,0 +1,6 @@
+run:
+    sbx run --name dotnet-nextjs
+
+[working-directory: '..']
+create:
+    sbx run claude --name dotnet-nextjs --template dotnet-nextjs:v1
